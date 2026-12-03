@@ -115,8 +115,7 @@ footer{text-align:center;color:#aeb5d2;font-size:.8rem;margin-top:24px}
 <footer>© 2026 Cuentas Premium HN · Entretenimiento para todos 🎬</footer>
 </main>
 <script>
-// Pega aquí la URL de implementación de Google Apps Script terminada en /exec.
-const API_URL = "PEGA_AQUI_LA_URL_DEL_APPS_SCRIPT";
+const API_URL = "https://script.google.com/macros/s/AKfycby96IqhSXgIuYVko5GMQU8qWHMa2rfHEbY0HMaeUgtZt3rRMGirPy-mxGjd0W--6Y06/exec";
 
 // Ruleta tipo pie de 8 secciones iguales (45° cada una) con premios en letras
 const PRIZE_POOL = {
@@ -199,26 +198,26 @@ function draw() {
     ctx.lineWidth = 4;
     ctx.stroke();
 
-    // Texto en letras dentro de cada sección
+    // Texto centrado dentro de cada porción sin encimarse ni salirse
     ctx.save();
     ctx.translate(cx, cy);
     const flipped = Math.cos(mid) < 0;
     ctx.rotate(flipped ? mid + Math.PI : mid);
 
-    ctx.textAlign = flipped ? "left" : "right";
+    ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.shadowColor = "#000a";
+    ctx.shadowColor = "#000b";
     ctx.shadowBlur = 4;
 
-    const xPos = flipped ? 84 : r - 24;
+    const dist = flipped ? -198 : 198;
 
     ctx.fillStyle = "#ffffff";
-    ctx.font = "900 17px system-ui";
-    ctx.fillText(seg.line1, xPos, -10);
+    ctx.font = seg.line1.length >= 10 ? "900 13px system-ui" : "900 16px system-ui";
+    ctx.fillText(seg.line1, dist, -9);
 
     ctx.fillStyle = "#fff2d2";
-    ctx.font = "800 13px system-ui";
-    ctx.fillText(seg.line2, xPos, 11);
+    ctx.font = seg.line2.length >= 10 ? "800 11px system-ui" : "800 13px system-ui";
+    ctx.fillText(seg.line2, dist, 10);
 
     ctx.restore();
 
