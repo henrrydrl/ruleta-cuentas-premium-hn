@@ -115,7 +115,7 @@ footer{text-align:center;color:#aeb5d2;font-size:.8rem;margin-top:24px}
 <footer>© 2026 Cuentas Premium HN · Entretenimiento para todos 🎬</footer>
 </main>
 <script>
-const API_URL = "https://script.google.com/macros/s/AKfycby96IqhSXgIuYVko5GMQU8qWHMa2rfHEbY0HMaeUgtZt3rRMGirPy-mxGjd0W--6Y06/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbxoJwSho3WhltRgYEHYz021Wt2Xdh9lRi0gAgRh6KjepFPfYGhlzaZDXk42Yt4lZjqw/exec";
 
 const PRIZE_POOL = {
   p5: {
@@ -197,7 +197,6 @@ function draw() {
     const tx = cx + Math.cos(mid) * textRadius;
     const ty = cy + Math.sin(mid) * textRadius;
 
-    // Orientar tangente/radialmente para que siempre se lea recto y sin invertirse
     let rot = mid + Math.PI / 2;
     if (Math.sin(mid) > 0.35) {
       rot = mid - Math.PI / 2;
@@ -251,95 +250,4 @@ function setStatus(message, type = '') {
 }
 function normalizePhone(v) {
   let n = String(v || '').replace(/\D/g, '');
-  if (n.startsWith('504') && n.length === 11) n = n.slice(3);
-  return n;
-}
-function jsonp(params) {
-  return new Promise((resolve, reject) => {
-    if (!API_URL.startsWith('https://script.google.com/macros/s/')) return reject(new Error('El Apps Script todavía no está configurado.'));
-    const callback = 'cphn_cb_' + Date.now() + '_' + Math.floor(Math.random() * 1000000), script = document.createElement('script');
-    const timer = setTimeout(() => { cleanup(); reject(new Error('Tiempo de espera agotado. Intenta nuevamente.')); }, 15000);
-    function cleanup() { clearTimeout(timer); delete window[callback]; script.remove(); }
-    window[callback] = data => { cleanup(); resolve(data); };
-    script.onerror = () => { cleanup(); reject(new Error('No se pudo conectar con el servidor.')); };
-    script.src = API_URL + '?' + new URLSearchParams({ ...params, callback }).toString();
-    document.body.appendChild(script);
-  });
-}
-document.getElementById('verify').addEventListener('click', async () => {
-  const phone = normalizePhone(document.getElementById('phone').value);
-  eligible = false; verifiedPhone = ''; document.getElementById('spin').disabled = true;
-  if (!/^\d{8}$/.test(phone)) { setStatus('Escribe un número hondureño válido de 8 dígitos.', 'bad'); return; }
-  const btn = document.getElementById('verify'); btn.disabled = true; setStatus('Verificando tu número...');
-  try {
-    const data = await jsonp({ action: 'check', phone });
-    if (!data.ok) throw new Error(data.message || 'No se pudo verificar.');
-    if (!data.eligible) { setStatus(data.message, 'bad'); return; }
-    if (data.used) { setStatus(data.message, 'bad'); document.getElementById('hint').textContent = 'Este número ya participó en la promoción.'; return; }
-    verifiedPhone = phone; eligible = true; document.getElementById('spin').disabled = false;
-    setStatus('¡Cliente verificado! Ya puedes participar.', 'good');
-    document.getElementById('hint').textContent = 'Tu número está habilitado para un giro.';
-  } catch (err) { setStatus(err.message, 'bad'); } finally { btn.disabled = false; }
-});
-function choose() {
-  let n = Math.random() * total;
-  for (let i = 0; i < segments.length; i++) { n -= segments[i].weight; if (n < 0) return i; }
-  return 0;
-}
-function makeCode() { return 'CPHN-' + Math.random().toString(36).slice(2, 8).toUpperCase(); }
-async function spin() {
-  if (spinning || !eligible || !verifiedPhone) return;
-  spinning = true; document.getElementById('spin').disabled = true; document.getElementById('verify').disabled = true;
-  setStatus('Confirmando tu participación...');
-  try {
-    const claim = await jsonp({ action: 'claim', phone: verifiedPhone });
-    if (!claim.ok || !claim.claimed) {
-      eligible = false; setStatus(claim.message || 'No se pudo autorizar el giro.', 'bad');
-      document.getElementById('hint').textContent = 'No es posible realizar otro giro con este número.'; return;
-    }
-    setStatus('¡Participación confirmada! Mucha suerte.', 'good');
-    const idx = choose(), seg = segments[idx], span = TAU * seg.weight / total;
-    let before = 0; for (let i = 0; i < idx; i++) before += TAU * segments[i].weight / total;
-    const desired = -Math.PI / 2 - (before + span / 2), start = angle, extra = TAU * (6 + Math.floor(Math.random() * 3)),
-      end = start + extra + ((desired - start) % TAU + TAU) % TAU, duration = 4700, t0 = performance.now();
-    function frame(now) {
-      const p = Math.min(1, (now - t0) / duration), ease = 1 - Math.pow(1 - p, 4);
-      angle = start + (end - start) * ease; draw();
-      if (p < 1) requestAnimationFrame(frame);
-      else {
-        spinning = false; eligible = false; const code = makeCode();
-        document.getElementById('prize').textContent = seg.label;
-        document.getElementById('description').textContent = seg.desc;
-        document.getElementById('code').textContent = code;
-        document.getElementById('claim').style.display = 'block';
-        document.getElementById('hint').textContent = '¡Felicidades! Envía la captura y tu código para validar el premio.';
-        document.getElementById('spin').textContent = 'GIRO REALIZADO';
-        document.getElementById('spin').disabled = true;
-        document.getElementById('phone').disabled = true;
-        document.getElementById('verify').disabled = true;
-      }
-    }
-    requestAnimationFrame(frame);
-  } catch (err) {
-    spinning = false; eligible = false; setStatus(err.message, 'bad');
-    document.getElementById('hint').textContent = 'No se realizó el giro. Vuelve a verificar tu número.';
-    document.getElementById('verify').disabled = false;
-  }
-}
-document.getElementById('spin').addEventListener('click', spin);
-document.getElementById('capture').addEventListener('click', () => window.print());
-document.getElementById('copy').addEventListener('click', async () => {
-  const c = document.getElementById('code').textContent;
-  try { await navigator.clipboard.writeText(c); document.getElementById('copy').textContent = '¡Código copiado!'; }
-  catch (e) { document.getElementById('copy').textContent = 'Selecciona y copia el código'; }
-});
-document.getElementById('sendReferral').addEventListener('click', () => {
-  const a = document.getElementById('referrer').value.trim(), b = document.getElementById('newcustomer').value.trim();
-  if (!a || !b) { document.getElementById('referralResult').textContent = "Completa ambos datos para continuar."; return; }
-  const msg = `Hola, quiero registrar una recomendación para la promoción de Cuentas Premium HN.%0AQuien recomienda: ${encodeURIComponent(a)}%0ANuevo cliente: ${encodeURIComponent(b)}%0AEntiendo que los L10 de saldo se acreditan después de confirmar la primera compra pagada.`;
-  const url = `https://wa.me/?text=${msg}`;
-  window.open(url, '_blank');
-});
-</script>
-</body>
-</html>
+  if (n.startsWith('504') && n.length === 11) n = n.slice
