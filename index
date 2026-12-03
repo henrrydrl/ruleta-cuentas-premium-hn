@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101426">
+<title>Ruleta | Cuentas Premium HN</title>
+<style>
+:root{--bg:#101426;--panel:#1b2340;--gold:#f7c967;--cream:#fff7e6;--muted:#c7cbe0}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at 50% 0%,#303b67,#101426 58%);color:var(--cream);font-family:system-ui,Segoe UI,Arial,sans-serif}
+main{max-width:980px;margin:auto;padding:24px 16px 48px}header{text-align:center;margin:8px 0 22px}.kicker{color:var(--gold);font-weight:800;letter-spacing:.13em;font-size:.78rem}
+h1{font-size:clamp(2rem,6vw,3.2rem);margin:9px 0}header p,.small,.hint{color:var(--muted);line-height:1.5}
+.layout{display:grid;grid-template-columns:1.1fr .9fr;gap:22px;align-items:center}.panel{background:linear-gradient(145deg,#232d4ef5,#171d35f5);border:1px solid #ffffff20;border-radius:24px;padding:22px;box-shadow:0 18px 50px #0005}
+.wheel-wrap{position:relative;width:min(100%,480px);margin:auto;padding:12px}canvas{display:block;width:100%;height:auto;filter:drop-shadow(0 12px 20px #0006)}
+.pointer{position:absolute;z-index:2;top:0;left:50%;transform:translateX(-50%);width:0;height:0;border-left:19px solid transparent;border-right:19px solid transparent;border-top:42px solid var(--gold)}
+.spin,.btn{border:0;border-radius:999px;padding:14px 20px;font-weight:850;cursor:pointer}.spin{display:block;width:min(100%,310px);margin:16px auto 0;background:linear-gradient(#ffe39a,#e9ae3d);color:#38260a;font-size:1.05rem;box-shadow:0 7px 0 #9b6821}.spin:disabled,.btn:disabled{opacity:.5;cursor:not-allowed}
+input{width:100%;padding:13px;border-radius:10px;border:1px solid #ffffff35;background:#11182d;color:white;font:inherit;margin:8px 0 14px}
+.btn{border-radius:12px;background:#ffffff12;border:1px solid #ffffff30;color:var(--cream);padding:11px 14px}.btn.gold{background:var(--gold);color:#35240a;border-color:var(--gold)}
+.prizebox{background:#11182d;border:1px solid #ffffff18;border-radius:18px;padding:18px;margin-top:12px}.prize{font-size:clamp(1.7rem,5vw,2.5rem);font-weight:900;color:var(--gold);margin:7px 0}.code{font:800 1.15rem ui-monospace,monospace;letter-spacing:.08em;background:#303b61;padding:10px 12px;border-radius:10px;display:inline-block}
+.claim{display:none;margin-top:14px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}.status{min-height:24px;color:var(--gold);font-size:.9rem;margin-top:10px}.rules{margin-top:22px}.rules ul{padding-left:20px;color:var(--muted);line-height:1.65}
+.referral{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:16px}footer{text-align:center;color:#aeb5d2;font-size:.8rem;margin-top:24px}
+@media(max-width:760px){.layout,.referral{grid-template-columns:1fr}.panel{padding:17px}}
+@media print{body{background:white;color:#111}.panel,.prizebox{background:white;color:#111;box-shadow:none;border:1px solid #aaa}.wheel-wrap,.spin,.rules,.referral,header .kicker{display:none!important}.claim{display:block!important}.small,.hint{color:#444}.code{background:#eee;color:#111}}
+</style></head>
+<body><main>
+<header><div class="kicker">🎄 PROMOCIÓN ESPECIAL DE DICIEMBRE</div><h1>¡Gira y gana!</h1><p>En Cuentas Premium HN queremos premiar tu preferencia. Verificaremos tu teléfono antes de participar.</p></header>
+<section class="layout"><div class="panel">
+<div class="wheel-wrap"><div class="pointer"></div><canvas id="wheel" width="700" height="700" aria-label="Ruleta de premios"></canvas></div>
+<label for="phone"><b>Tu número de teléfono</b></label><input id="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="Ej. 9999-9999" maxlength="16">
+<button class="spin" id="spin">🎁 GIRAR RULETA</button><p class="hint" id="hint">Solo clientes registrados. Un giro por número durante la promoción.</p><div class="status" id="status" role="status"></div>
+</div><div class="panel"><h2>Tu premio</h2><p class="small">Al terminar el giro aparecerá tu premio y un código único. Envíalo por WhatsApp para validar el beneficio.</p>
+<div class="prizebox" aria-live="polite"><div class="small">RESULTADO</div><div class="prize" id="prize">¿Qué te tocará?</div><div class="small" id="description">Primero valida tu número de cliente.</div>
+<div class="claim" id="claim"><p class="small">Código de validación:</p><div class="code" id="code"></div><p class="small">Válido hasta el 31 de diciembre de 2026. Sujeto a verificación.</p><div class="actions"><button class="btn gold" id="capture">📸 Preparar captura</button><button class="btn" id="copy">Copiar código</button></div></div></div>
+<div class="rules"><h2>Condiciones</h2><ul><li>Un giro por número telefónico durante la campaña.</li><li>El premio es personal, no transferible ni canjeable por efectivo.</li><li>Los descuentos no se acumulan con otras promociones.</li><li>La plataforma gratis está sujeta a disponibilidad y servicios participantes.</li><li>El equipo valida el código antes de aplicar el premio.</li></ul></div></div></section>
+<footer>© 2026 Cuentas Premium HN · Entretenimiento para todos 🎬</footer></main>
+<script>
+/* CONFIGURA ESTA URL DESPUÉS DE PUBLICAR EL GOOGLE APPS SCRIPT */
+const API_URL = "PEGA_AQUI_LA_URL_DE_TU_APPS_SCRIPT";
+const segments=[
+ {label:"5% DE DESCUENTO",weight:65,color:"#d94b59",desc:"5% de descuento en una renovación o compra participante."},
+ {label:"5% DE DESCUENTO",weight:65,color:"#263d70",desc:"5% de descuento en una renovación o compra participante."},
+ {label:"5% DE DESCUENTO",weight:65,color:"#d94b59",desc:"5% de descuento en una renovación o compra participante."},
+ {label:"5% DE DESCUENTO",weight:65,color:"#263d70",desc:"5% de descuento en una renovación o compra participante."},
+ {label:"10% DE DESCUENTO",weight:15,color:"#b47a27",desc:"10% de descuento en una renovación o compra participante."},
+ {label:"10% DE DESCUENTO",weight:15,color:"#236b5a",desc:"10% de descuento en una renovación o compra participante."},
+ {label:"PLATAFORMA GRATIS",weight:2,color:"#70458e",desc:"Una plataforma participante gratis, sujeta a disponibilidad."},
+ {label:"L10 DE SALDO",weight:8,color:"#397c91",desc:"L10 de saldo promocional para tu próxima compra."}
+];
+const canvas=document.getElementById('wheel'),ctx=canvas.getContext('2d'),cx=350,cy=350,r=330,TAU=Math.PI*2;
+let angle=0,spinning=false;const total=segments.reduce((s,x)=>s+x.weight,0);
+function draw(){ctx.clearRect(0,0,700,700);let a=angle;segments.forEach(seg=>{let span=TAU*seg.weight/total;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,a,a+span);ctx.closePath();ctx.fillStyle=seg.color;ctx.fill();ctx.strokeStyle="#fff2d2";ctx.lineWidth=5;ctx.stroke();ctx.save();ctx.translate(cx,cy);ctx.rotate(a+span/2);ctx.textAlign="right";ctx.fillStyle="#fff";ctx.font="bold 23px system-ui";ctx.shadowColor="#0008";ctx.shadowBlur=4;let w=seg.label.split(" ");if(w.length>2){ctx.fillText(w.slice(0,2).join(" "),r-25,-7);ctx.fillText(w.slice(2).join(" "),r-25,20)}else ctx.fillText(seg.label,r-25,8);ctx.restore();a+=span});ctx.beginPath();ctx.arc(cx,cy,65,0,TAU);ctx.fillStyle="#fff0cf";ctx.fill();ctx.lineWidth=7;ctx.strokeStyle="#b47a27";ctx.stroke();ctx.fillStyle="#4b3210";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="900 27px system-ui";ctx.fillText("CPHN",cx,cy)}
+draw();
+function normalizePhone(v){return (v||"").replace(/\D/g,"").replace(/^504/,"").slice(-8)}
+function setStatus(t){document.getElementById('status').textContent=t}
+async function api(payload){
+ if(API_URL.startsWith("PEGA_AQUI"))throw new Error("La conexión con Google Sheets todavía no está configurada.");
+ const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)});
+ const data=await response.json();if(!response.ok||data.ok===false)throw new Error(data.message||"No se pudo completar la solicitud.");return data;
+}
+document.getElementById('spin').addEventListener('click',async()=>{
+ if(spinning)return;const phone=normalizePhone(document.getElementById('phone').value);
+ if(phone.length!==8){setStatus("Escribe un número hondureño válido de 8 dígitos.");return}
+ const btn=document.getElementById('spin');btn.disabled=true;setStatus("Validando tu número...");
+ try{
+  const result=await api({action:"spin",phone});
+  const idx=segments.findIndex(s=>s.label===result.prize);if(idx<0)throw new Error("Premio recibido no reconocido.");
+  spinning=true;const seg=segments[idx];let before=0;for(let i=0;i<idx;i++)before+=TAU*segments[i].weight/total;
+  const span=TAU*seg.weight/total,desired=-Math.PI/2-(before+span/2),start=angle;
+  const end=start+TAU*(6+Math.floor(Math.random()*3))+((desired-start)%TAU+TAU)%TAU,duration=4700,t0=performance.now();
+  function frame(now){let p=Math.min(1,(now-t0)/duration),ease=1-Math.pow(1-p,4);angle=start+(end-start)*ease;draw();if(p<1)requestAnimationFrame(frame);else{
+   spinning=false;document.getElementById('prize').textContent=result.prize;document.getElementById('description').textContent=seg.desc;
+   document.getElementById('code').textContent=result.code;document.getElementById('claim').style.display='block';
+   document.getElementById('hint').textContent="¡Felicidades! Tu giro quedó registrado.";setStatus("Premio guardado correctamente.");btn.textContent="GIRO REALIZADO";}}
+  requestAnimationFrame(frame);
+ }catch(e){setStatus(e.message);btn.disabled=false}
+});
+document.getElementById('capture').onclick=()=>window.print();
+document.getElementById('copy').onclick=async()=>{try{await navigator.clipboard.writeText(document.getElementById('code').textContent);document.getElementById('copy').textContent="¡Código copiado!"}catch(e){setStatus("Selecciona y copia el código.")}};
+</script></body></html>
