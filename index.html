@@ -17,7 +17,7 @@ header p{color:var(--muted);margin:8px auto;max-width:620px}
 .layout{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);gap:22px;align-items:center}
 .panel{background:linear-gradient(145deg,rgba(35,45,78,.96),rgba(23,29,53,.96));border:1px solid #ffffff20;border-radius:24px;padding:22px;box-shadow:0 18px 50px #0005}
 .wheel-wrap{position:relative;width:min(100%,500px);margin:auto;padding:12px}
-canvas#wheel{display:block;width:100%;max-width:100%;aspect-ratio:1/1;height:auto;filter:drop-shadow(0 12px 20px #0006)}
+canvas#wheel{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:1/1;filter:drop-shadow(0 12px 20px #0006)}
 .pointer{position:absolute;z-index:2;top:0;left:50%;transform:translateX(-50%);width:0;height:0;border-left:19px solid transparent;border-right:19px solid transparent;border-top:42px solid var(--gold);filter:drop-shadow(0 3px 3px #0008)}
 .spin{display:block;width:min(100%,310px);margin:16px auto 0;border:0;border-radius:999px;padding:16px 22px;background:linear-gradient(180deg,#ffe39a,#e9ae3d);color:#38260a;font-size:1.12rem;font-weight:900;cursor:pointer;box-shadow:0 7px 0 #9b6821,0 12px 25px #0004}
 .spin:disabled{opacity:.55;cursor:not-allowed}
@@ -166,15 +166,12 @@ const segments = pattern.map((key, idx) => {
 });
 
 const canvas = document.getElementById('wheel');
-const ctx = canvas ? canvas.getContext('2d') : null;
+const ctx = canvas.getContext('2d');
 const cx = 350, cy = 350, r = 330, TAU = Math.PI * 2;
 let angle = 0, spinning = false, verifiedPhone = '', eligible = false;
 const total = segments.reduce((s, x) => s + x.weight, 0);
 
 function draw() {
-  if (!canvas || !ctx) return;
-  canvas.width = 700;
-  canvas.height = 700;
   ctx.clearRect(0, 0, 700, 700);
 
   let a = angle;
@@ -246,8 +243,6 @@ function draw() {
   ctx.fillText("CPHN", cx, cy);
 }
 
-window.addEventListener('DOMContentLoaded', draw);
-window.addEventListener('load', draw);
 draw();
 
 function setStatus(message, type = '') {
