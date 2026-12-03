@@ -118,29 +118,28 @@ footer{text-align:center;color:#aeb5d2;font-size:.8rem;margin-top:24px}
 // Pega aquí la URL de implementación de Google Apps Script terminada en /exec.
 const API_URL = "PEGA_AQUI_LA_URL_DEL_APPS_SCRIPT";
 
-// Ruleta tipo pie de 12 secciones iguales (30° cada una)
-// Con premio visible en número y en letra
+// Ruleta tipo pie de 8 secciones iguales (45° cada una) con premios en letras
 const PRIZE_POOL = {
   p5: {
-    label: "5% DESCUENTO",
-    line1: "5%",
-    line2: "DESCUENTO",
+    label: "CINCO POR CIENTO",
+    line1: "CINCO",
+    line2: "POR CIENTO",
     color: "#d94b59",
     altColor: "#263d70",
     desc: "5% de descuento en una renovación o compra participante."
   },
   p10: {
-    label: "10% DESCUENTO",
-    line1: "10%",
-    line2: "DESCUENTO",
+    label: "DIEZ POR CIENTO",
+    line1: "DIEZ",
+    line2: "POR CIENTO",
     color: "#b47a27",
     altColor: "#236b5a",
     desc: "10% de descuento en una renovación o compra participante."
   },
   l10: {
-    label: "L10 SALDO",
-    line1: "L10",
-    line2: "SALDO",
+    label: "DIEZ LEMPIRAS",
+    line1: "DIEZ",
+    line2: "LEMPIRAS",
     color: "#397c91",
     altColor: "#2c6678",
     desc: "L10 de saldo promocional para tu próxima compra."
@@ -155,11 +154,10 @@ const PRIZE_POOL = {
   }
 };
 
-// 12 porciones iguales tipo pie: 9 de 5%, 1 de 10%, 1 de L10 y 1 de GRATIS
+// 8 porciones iguales tipo pie: 5 de 5%, 1 de 10%, 1 de L10 y 1 de GRATIS
 const pattern = [
-  "p5", "p5", "p10", "p5",
-  "l10", "p5", "p5", "gratis",
-  "p5", "p5", "p5", "p5"
+  "p5", "p10", "p5", "l10",
+  "p5", "gratis", "p5", "p5"
 ];
 
 const segments = pattern.map((key, idx) => {
@@ -201,7 +199,7 @@ function draw() {
     ctx.lineWidth = 4;
     ctx.stroke();
 
-    // Texto radial legible en teléfono y sin quedar de cabeza
+    // Texto en letras dentro de cada sección
     ctx.save();
     ctx.translate(cx, cy);
     const flipped = Math.cos(mid) < 0;
@@ -209,16 +207,17 @@ function draw() {
 
     ctx.textAlign = flipped ? "left" : "right";
     ctx.textBaseline = "middle";
-    ctx.fillStyle = "#ffffff";
     ctx.shadowColor = "#000a";
     ctx.shadowBlur = 4;
 
-    const xPos = flipped ? 82 : r - 22;
-    ctx.font = "900 22px system-ui";
-    ctx.fillText(seg.line1, xPos, -11);
+    const xPos = flipped ? 84 : r - 24;
 
-    ctx.font = "800 13px system-ui";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 17px system-ui";
+    ctx.fillText(seg.line1, xPos, -10);
+
     ctx.fillStyle = "#fff2d2";
+    ctx.font = "800 13px system-ui";
     ctx.fillText(seg.line2, xPos, 11);
 
     ctx.restore();
