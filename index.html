@@ -40,7 +40,7 @@ input{width:100%;padding:12px;border-radius:10px;border:1px solid #ffffff35;back
 .status.good{color:#8de2b7!important}.status.bad{color:#ffabb1!important}
 .entry label{display:block;margin:0 0 6px}.entry input{width:100%;padding:12px;border-radius:10px;border:1px solid #ffffff35;background:#11182d;color:white;font:inherit}
 footer{text-align:center;color:#aeb5d2;font-size:.8rem;margin-top:24px}
-@media(max-width:760px){.layout{grid-template-columns:1fr}.panel{padding:17px}.referral{grid-template-columns:1fr}.wheel-wrap{max-width:430px}}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.panel{padding:17px}.referral{grid-template-columns:1fr}.wheel-wrap{max-width:440px}.pointer{border-left-width:16px;border-right-width:16px;border-top-width:36px}}
 @media print{body{background:#fff;color:#111}.panel{box-shadow:none;background:#fff;color:#111;border:1px solid #ddd}.small,.hint,header p,footer{color:#444}.wheel-wrap,.spin,.rules,.referral,header .kicker{display:none!important}.claim{display:block!important}.prizebox{background:#fff;border:1px solid #aaa}.code{background:#eee;color:#111}}
 </style>
 </head>
@@ -118,48 +118,57 @@ footer{text-align:center;color:#aeb5d2;font-size:.8rem;margin-top:24px}
 // Pega aquí la URL de implementación de Google Apps Script terminada en /exec.
 const API_URL = "PEGA_AQUI_LA_URL_DEL_APPS_SCRIPT";
 
-// Catálogo base de premios
+// Ruleta tipo pie de 12 secciones iguales (30° cada una)
+// Con premio visible en número y en letra
 const PRIZE_POOL = {
   p5: {
-    label: "5%",
+    label: "5% DESCUENTO",
+    line1: "5%",
+    line2: "DESCUENTO",
     color: "#d94b59",
     altColor: "#263d70",
     desc: "5% de descuento en una renovación o compra participante."
   },
   p10: {
-    label: "10%",
+    label: "10% DESCUENTO",
+    line1: "10%",
+    line2: "DESCUENTO",
     color: "#b47a27",
     altColor: "#236b5a",
     desc: "10% de descuento en una renovación o compra participante."
   },
   l10: {
-    label: "L10",
+    label: "L10 SALDO",
+    line1: "L10",
+    line2: "SALDO",
     color: "#397c91",
     altColor: "#2c6678",
     desc: "L10 de saldo promocional para tu próxima compra."
   },
   gratis: {
-    label: "GRATIS",
+    label: "PLATAFORMA GRATIS",
+    line1: "PLATAFORMA",
+    line2: "GRATIS",
     color: "#70458e",
     altColor: "#8052a3",
     desc: "Una plataforma participante gratis. Confirma con el equipo cuál servicio aplica y disponibilidad."
   }
 };
 
-// Patrón tipo pie de 24 porciones iguales (cada porción tiene weight: 1)
-// 16 de 5%, 4 de 10%, 3 de L10 y 1 de GRATIS repartidas alrededor de la ruleta
+// 12 porciones iguales tipo pie: 9 de 5%, 1 de 10%, 1 de L10 y 1 de GRATIS
 const pattern = [
-  "p5", "p5", "p10", "p5", "l10", "p5",
-  "p5", "p10", "p5", "p5", "gratis", "p5",
-  "l10", "p5", "p10", "p5", "p5", "l10",
-  "p5", "p10", "p5", "p5", "p5", "p5"
+  "p5", "p5", "p10", "p5",
+  "l10", "p5", "p5", "gratis",
+  "p5", "p5", "p5", "p5"
 ];
 
 const segments = pattern.map((key, idx) => {
   const base = PRIZE_POOL[key];
   return {
     label: base.label,
-    weight: 1, // Porciones iguales tipo pie
+    line1: base.line1,
+    line2: base.line2,
+    weight: 1,
     color: idx % 2 === 0 ? base.color : base.altColor,
     desc: base.desc
   };
@@ -177,8 +186,9 @@ function draw() {
 
   segments.forEach(seg => {
     const span = TAU * seg.weight / total;
+    const mid = a + span / 2;
 
-    // Dibujar sección circular tipo pie
+    // Dibujar porción tipo pie
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.arc(cx, cy, r, a, a + span);
@@ -188,23 +198,28 @@ function draw() {
     ctx.fill();
 
     ctx.strokeStyle = "#fff2d2";
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 4;
     ctx.stroke();
 
-    // Texto dentro de cada sección
+    // Texto radial legible en teléfono y sin quedar de cabeza
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.rotate(a + span / 2);
+    const flipped = Math.cos(mid) < 0;
+    ctx.rotate(flipped ? mid + Math.PI : mid);
 
-    ctx.textAlign = "right";
+    ctx.textAlign = flipped ? "left" : "right";
     ctx.textBaseline = "middle";
     ctx.fillStyle = "#ffffff";
-    ctx.font = seg.label.length > 4 ? "900 13px system-ui" : "900 16px system-ui";
+    ctx.shadowColor = "#000a";
+    ctx.shadowBlur = 4;
 
-    ctx.shadowColor = "#0009";
-    ctx.shadowBlur = 3;
+    const xPos = flipped ? 82 : r - 22;
+    ctx.font = "900 22px system-ui";
+    ctx.fillText(seg.line1, xPos, -11);
 
-    ctx.fillText(seg.label, r - 20, 0);
+    ctx.font = "800 13px system-ui";
+    ctx.fillStyle = "#fff2d2";
+    ctx.fillText(seg.line2, xPos, 11);
 
     ctx.restore();
 
