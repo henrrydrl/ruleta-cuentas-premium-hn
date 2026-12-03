@@ -115,7 +115,7 @@ footer{text-align:center;color:#aeb5d2;font-size:.8rem;margin-top:24px}
 <footer>© 2026 Cuentas Premium HN · Entretenimiento para todos 🎬</footer>
 </main>
 <script>
-const API_URL = "https://script.google.com/macros/s/AKfycbxoJwSho3WhltRgYEHYz021Wt2Xdh9lRi0gAgRh6KjepFPfYGhlzaZDXk42Yt4lZjqw/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbziUgxoFaFHLtXScHJVzNJSJIdDMe9b2pKxqQeZ2pz2ZYzjtVVFVpEEwKOSXaULuW4T/exec";
 
 const PRIZE_POOL = {
   p5: {
@@ -157,97 +157,4 @@ const pattern = [
 const segments = pattern.map((key, idx) => {
   const base = PRIZE_POOL[key];
   return {
-    label: base.label,
-    lines: base.lines,
-    weight: 1,
-    color: idx % 2 === 0 ? base.color : base.altColor,
-    desc: base.desc
-  };
-});
-
-const canvas = document.getElementById('wheel'), ctx = canvas.getContext('2d');
-const cx = 350, cy = 350, r = 330, TAU = Math.PI * 2;
-let angle = 0, spinning = false, verifiedPhone = '', eligible = false;
-const total = segments.reduce((s, x) => s + x.weight, 0);
-
-function draw() {
-  ctx.clearRect(0, 0, 700, 700);
-
-  let a = angle;
-
-  segments.forEach(seg => {
-    const span = TAU * seg.weight / total;
-    const mid = a + span / 2;
-
-    // 1. Dibujar sección tipo pie
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, r, a, a + span);
-    ctx.closePath();
-
-    ctx.fillStyle = seg.color;
-    ctx.fill();
-
-    ctx.strokeStyle = "#fff2d2";
-    ctx.lineWidth = 4;
-    ctx.stroke();
-
-    // 2. Calcular centro exacto de la porción en coordenadas cartesianas
-    const textRadius = 205;
-    const tx = cx + Math.cos(mid) * textRadius;
-    const ty = cy + Math.sin(mid) * textRadius;
-
-    let rot = mid + Math.PI / 2;
-    if (Math.sin(mid) > 0.35) {
-      rot = mid - Math.PI / 2;
-    }
-
-    ctx.save();
-    ctx.translate(tx, ty);
-    ctx.rotate(rot);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.shadowColor = "#000c";
-    ctx.shadowBlur = 4;
-
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "900 13px system-ui";
-    ctx.fillText(seg.lines[0], 0, -8);
-
-    ctx.fillStyle = "#fff2d2";
-    ctx.font = "800 11px system-ui";
-    ctx.fillText(seg.lines[1], 0, 9);
-
-    ctx.restore();
-
-    a += span;
-  });
-
-  // 3. Centro dorado
-  ctx.beginPath();
-  ctx.arc(cx, cy, 65, 0, TAU);
-
-  ctx.fillStyle = "#fff0cf";
-  ctx.fill();
-
-  ctx.lineWidth = 7;
-  ctx.strokeStyle = "#b47a27";
-  ctx.stroke();
-
-  ctx.fillStyle = "#4b3210";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = "900 27px system-ui";
-
-  ctx.fillText("CPHN", cx, cy);
-}
-draw();
-
-function setStatus(message, type = '') {
-  const el = document.getElementById('status');
-  el.textContent = message;
-  el.className = 'status ' + type;
-}
-function normalizePhone(v) {
-  let n = String(v || '').replace(/\D/g, '');
-  if (n.startsWith('504') && n.length === 11) n = n.slice
+    label: base
