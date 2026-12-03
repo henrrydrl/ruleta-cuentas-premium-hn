@@ -117,67 +117,203 @@ footer{text-align:center;color:#aeb5d2;font-size:.8rem;margin-top:24px}
 <script>
 // Pega aquí la URL de implementación de Google Apps Script terminada en /exec.
 const API_URL = "PEGA_AQUI_LA_URL_DEL_APPS_SCRIPT";
+
+// Ruleta de 31 secciones
 const segments = [
- {label:"5% DE DESCUENTO",weight:65,color:"#d94b59",desc:"5% de descuento en una renovación o compra participante."},
- {label:"5% DE DESCUENTO",weight:65,color:"#263d70",desc:"5% de descuento en una renovación o compra participante."},
- {label:"5% DE DESCUENTO",weight:65,color:"#d94b59",desc:"5% de descuento en una renovación o compra participante."},
- {label:"5% DE DESCUENTO",weight:65,color:"#263d70",desc:"5% de descuento en una renovación o compra participante."},
- {label:"10% DE DESCUENTO",weight:15,color:"#b47a27",desc:"10% de descuento en una renovación o compra participante."},
- {label:"10% DE DESCUENTO",weight:15,color:"#236b5a",desc:"10% de descuento en una renovación o compra participante."},
- {label:"PLATAFORMA GRATIS",weight:2,color:"#70458e",desc:"Una plataforma participante gratis. Confirma con el equipo cuál servicio aplica y disponibilidad."},
- {label:"L10 DE SALDO",weight:8,color:"#397c91",desc:"L10 de saldo promocional para tu próxima compra."}
+  // 26 secciones de 5% de descuento
+  ...Array.from({ length: 26 }, (_, i) => ({
+    label: "5%",
+    weight: 10,
+    color: i % 2 === 0 ? "#d94b59" : "#263d70",
+    desc: "5% de descuento en una renovación o compra participante."
+  })),
+
+  // 3 secciones de 10% de descuento
+  ...Array.from({ length: 3 }, (_, i) => ({
+    label: "10%",
+    weight: 10,
+    color: ["#b47a27", "#236b5a", "#8052a3"][i],
+    desc: "10% de descuento en una renovación o compra participante."
+  })),
+
+  // 1 sección de plataforma gratis
+  {
+    label: "GRATIS",
+    weight: 2,
+    color: "#70458e",
+    desc: "Una plataforma participante gratis. Confirma con el equipo cuál servicio aplica y disponibilidad."
+  },
+
+  // 1 sección de L10
+  {
+    label: "L10",
+    weight: 8,
+    color: "#397c91",
+    desc: "L10 de saldo promocional para tu próxima compra."
+  }
 ];
-const canvas=document.getElementById('wheel'),ctx=canvas.getContext('2d');
-const cx=350,cy=350,r=330,TAU=Math.PI*2;
-let angle=0,spinning=false,verifiedPhone='',eligible=false;
-const total=segments.reduce((s,x)=>s+x.weight,0);
-function draw(){
- ctx.clearRect(0,0,700,700);let a=angle;
- segments.forEach(seg=>{const span=TAU*seg.weight/total;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,a,a+span);ctx.closePath();ctx.fillStyle=seg.color;ctx.fill();ctx.strokeStyle="#fff2d2";ctx.lineWidth=5;ctx.stroke();ctx.save();ctx.translate(cx,cy);ctx.rotate(a+span/2);ctx.textAlign="right";ctx.fillStyle="#fff";ctx.font="bold 23px system-ui";ctx.shadowColor="#0008";ctx.shadowBlur=4;const words=seg.label.split(" ");if(words.length>2){ctx.fillText(words.slice(0,2).join(" "),r-25,-7);ctx.fillText(words.slice(2).join(" "),r-25,20)}else ctx.fillText(seg.label,r-25,8);ctx.restore();a+=span;});
- ctx.beginPath();ctx.arc(cx,cy,65,0,TAU);ctx.fillStyle="#fff0cf";ctx.fill();ctx.lineWidth=7;ctx.strokeStyle="#b47a27";ctx.stroke();ctx.fillStyle="#4b3210";ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="900 27px system-ui";ctx.fillText("CPHN",cx,cy);
+
+const canvas = document.getElementById('wheel'), ctx = canvas.getContext('2d');
+const cx = 350, cy = 350, r = 330, TAU = Math.PI * 2;
+let angle = 0, spinning = false, verifiedPhone = '', eligible = false;
+const total = segments.reduce((s, x) => s + x.weight, 0);
+
+function draw() {
+  ctx.clearRect(0, 0, 700, 700);
+
+  let a = angle;
+
+  segments.forEach(seg => {
+    const span = TAU * seg.weight / total;
+
+    // Dibujar sección circular
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, a, a + span);
+    ctx.closePath();
+
+    ctx.fillStyle = seg.color;
+    ctx.fill();
+
+    ctx.strokeStyle = "#fff2d2";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // Texto dentro de cada sección
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(a + span / 2);
+
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 13px system-ui";
+
+    ctx.shadowColor = "#0009";
+    ctx.shadowBlur = 3;
+
+    ctx.fillText(seg.label, r - 17, 0);
+
+    ctx.restore();
+
+    a += span;
+  });
+
+  // Centro dorado
+  ctx.beginPath();
+  ctx.arc(cx, cy, 65, 0, TAU);
+
+  ctx.fillStyle = "#fff0cf";
+  ctx.fill();
+
+  ctx.lineWidth = 7;
+  ctx.strokeStyle = "#b47a27";
+  ctx.stroke();
+
+  ctx.fillStyle = "#4b3210";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "900 27px system-ui";
+
+  ctx.fillText("CPHN", cx, cy);
 }
 draw();
-function setStatus(message,type=''){const el=document.getElementById('status');el.textContent=message;el.className='status '+type;}
-function normalizePhone(v){let n=String(v||'').replace(/\D/g,'');if(n.startsWith('504')&&n.length===11)n=n.slice(3);return n;}
-function jsonp(params){return new Promise((resolve,reject)=>{
- if(!API_URL.startsWith('https://script.google.com/macros/s/'))return reject(new Error('El Apps Script todavía no está configurado.'));
- const callback='cphn_cb_'+Date.now()+'_'+Math.floor(Math.random()*1000000),script=document.createElement('script');
- const timer=setTimeout(()=>{cleanup();reject(new Error('Tiempo de espera agotado. Intenta nuevamente.'));},15000);
- function cleanup(){clearTimeout(timer);delete window[callback];script.remove();}
- window[callback]=data=>{cleanup();resolve(data);};script.onerror=()=>{cleanup();reject(new Error('No se pudo conectar con el servidor.'));};
- script.src=API_URL+'?'+new URLSearchParams({...params,callback}).toString();document.body.appendChild(script);
- });}
-document.getElementById('verify').addEventListener('click',async()=>{
- const phone=normalizePhone(document.getElementById('phone').value);eligible=false;verifiedPhone='';document.getElementById('spin').disabled=true;
- if(!/^\d{8}$/.test(phone)){setStatus('Escribe un número hondureño válido de 8 dígitos.','bad');return;}
- const btn=document.getElementById('verify');btn.disabled=true;setStatus('Verificando tu número...');
- try{const data=await jsonp({action:'check',phone});if(!data.ok)throw new Error(data.message||'No se pudo verificar.');
- if(!data.eligible){setStatus(data.message,'bad');return;}if(data.used){setStatus(data.message,'bad');document.getElementById('hint').textContent='Este número ya participó en la promoción.';return;}
- verifiedPhone=phone;eligible=true;document.getElementById('spin').disabled=false;setStatus('¡Cliente verificado! Ya puedes participar.','good');document.getElementById('hint').textContent='Tu número está habilitado para un giro.';
- }catch(err){setStatus(err.message,'bad');}finally{btn.disabled=false;}
-});
-function choose(){let n=Math.random()*total;for(let i=0;i<segments.length;i++){n-=segments[i].weight;if(n<0)return i;}return 0;}
-function makeCode(){return 'CPHN-'+Math.random().toString(36).slice(2,8).toUpperCase();}
-async function spin(){
- if(spinning||!eligible||!verifiedPhone)return;spinning=true;document.getElementById('spin').disabled=true;document.getElementById('verify').disabled=true;setStatus('Confirmando tu participación...');
- try{
-  const claim=await jsonp({action:'claim',phone:verifiedPhone});if(!claim.ok||!claim.claimed){eligible=false;setStatus(claim.message||'No se pudo autorizar el giro.','bad');document.getElementById('hint').textContent='No es posible realizar otro giro con este número.';return;}
-  setStatus('¡Participación confirmada! Mucha suerte.','good');const idx=choose(),seg=segments[idx],span=TAU*seg.weight/total;let before=0;for(let i=0;i<idx;i++)before+=TAU*segments[i].weight/total;
-  const desired=-Math.PI/2-(before+span/2),start=angle,extra=TAU*(6+Math.floor(Math.random()*3)),end=start+extra+((desired-start)%TAU+TAU)%TAU,duration=4700,t0=performance.now();
-  function frame(now){const p=Math.min(1,(now-t0)/duration),ease=1-Math.pow(1-p,4);angle=start+(end-start)*ease;draw();if(p<1)requestAnimationFrame(frame);else{
-   spinning=false;eligible=false;const code=makeCode();document.getElementById('prize').textContent=seg.label;document.getElementById('description').textContent=seg.desc;document.getElementById('code').textContent=code;document.getElementById('claim').style.display='block';document.getElementById('hint').textContent='¡Felicidades! Envía la captura y tu código para validar el premio.';document.getElementById('spin').textContent='GIRO REALIZADO';document.getElementById('spin').disabled=true;document.getElementById('phone').disabled=true;document.getElementById('verify').disabled=true;
-  }}requestAnimationFrame(frame);
- }catch(err){spinning=false;eligible=false;setStatus(err.message,'bad');document.getElementById('hint').textContent='No se realizó el giro. Vuelve a verificar tu número.';document.getElementById('verify').disabled=false;}
+
+function setStatus(message, type = '') {
+  const el = document.getElementById('status');
+  el.textContent = message;
+  el.className = 'status ' + type;
 }
-document.getElementById('spin').addEventListener('click',spin);
-document.getElementById('capture').addEventListener('click',()=>window.print());
-document.getElementById('copy').addEventListener('click',async()=>{const c=document.getElementById('code').textContent;try{await navigator.clipboard.writeText(c);document.getElementById('copy').textContent='¡Código copiado!';}catch(e){document.getElementById('copy').textContent='Selecciona y copia el código';}});
-document.getElementById('sendReferral').addEventListener('click',()=>{
- const a=document.getElementById('referrer').value.trim(),b=document.getElementById('newcustomer').value.trim();
- if(!a||!b){document.getElementById('referralResult').textContent="Completa ambos datos para continuar.";return;}
- const msg=`Hola, quiero registrar una recomendación para la promoción de Cuentas Premium HN.%0AQuien recomienda: ${encodeURIComponent(a)}%0ANuevo cliente: ${encodeURIComponent(b)}%0AEntiendo que los L10 de saldo se acreditan después de confirmar la primera compra pagada.`;
- const url=`https://wa.me/?text=${msg}`;
- window.open(url,'_blank');
+function normalizePhone(v) {
+  let n = String(v || '').replace(/\D/g, '');
+  if (n.startsWith('504') && n.length === 11) n = n.slice(3);
+  return n;
+}
+function jsonp(params) {
+  return new Promise((resolve, reject) => {
+    if (!API_URL.startsWith('https://script.google.com/macros/s/')) return reject(new Error('El Apps Script todavía no está configurado.'));
+    const callback = 'cphn_cb_' + Date.now() + '_' + Math.floor(Math.random() * 1000000), script = document.createElement('script');
+    const timer = setTimeout(() => { cleanup(); reject(new Error('Tiempo de espera agotado. Intenta nuevamente.')); }, 15000);
+    function cleanup() { clearTimeout(timer); delete window[callback]; script.remove(); }
+    window[callback] = data => { cleanup(); resolve(data); };
+    script.onerror = () => { cleanup(); reject(new Error('No se pudo conectar con el servidor.')); };
+    script.src = API_URL + '?' + new URLSearchParams({ ...params, callback }).toString();
+    document.body.appendChild(script);
+  });
+}
+document.getElementById('verify').addEventListener('click', async () => {
+  const phone = normalizePhone(document.getElementById('phone').value);
+  eligible = false; verifiedPhone = ''; document.getElementById('spin').disabled = true;
+  if (!/^\d{8}$/.test(phone)) { setStatus('Escribe un número hondureño válido de 8 dígitos.', 'bad'); return; }
+  const btn = document.getElementById('verify'); btn.disabled = true; setStatus('Verificando tu número...');
+  try {
+    const data = await jsonp({ action: 'check', phone });
+    if (!data.ok) throw new Error(data.message || 'No se pudo verificar.');
+    if (!data.eligible) { setStatus(data.message, 'bad'); return; }
+    if (data.used) { setStatus(data.message, 'bad'); document.getElementById('hint').textContent = 'Este número ya participó en la promoción.'; return; }
+    verifiedPhone = phone; eligible = true; document.getElementById('spin').disabled = false;
+    setStatus('¡Cliente verificado! Ya puedes participar.', 'good');
+    document.getElementById('hint').textContent = 'Tu número está habilitado para un giro.';
+  } catch (err) { setStatus(err.message, 'bad'); } finally { btn.disabled = false; }
+});
+function choose() {
+  let n = Math.random() * total;
+  for (let i = 0; i < segments.length; i++) { n -= segments[i].weight; if (n < 0) return i; }
+  return 0;
+}
+function makeCode() { return 'CPHN-' + Math.random().toString(36).slice(2, 8).toUpperCase(); }
+async function spin() {
+  if (spinning || !eligible || !verifiedPhone) return;
+  spinning = true; document.getElementById('spin').disabled = true; document.getElementById('verify').disabled = true;
+  setStatus('Confirmando tu participación...');
+  try {
+    const claim = await jsonp({ action: 'claim', phone: verifiedPhone });
+    if (!claim.ok || !claim.claimed) {
+      eligible = false; setStatus(claim.message || 'No se pudo autorizar el giro.', 'bad');
+      document.getElementById('hint').textContent = 'No es posible realizar otro giro con este número.'; return;
+    }
+    setStatus('¡Participación confirmada! Mucha suerte.', 'good');
+    const idx = choose(), seg = segments[idx], span = TAU * seg.weight / total;
+    let before = 0; for (let i = 0; i < idx; i++) before += TAU * segments[i].weight / total;
+    const desired = -Math.PI / 2 - (before + span / 2), start = angle, extra = TAU * (6 + Math.floor(Math.random() * 3)),
+      end = start + extra + ((desired - start) % TAU + TAU) % TAU, duration = 4700, t0 = performance.now();
+    function frame(now) {
+      const p = Math.min(1, (now - t0) / duration), ease = 1 - Math.pow(1 - p, 4);
+      angle = start + (end - start) * ease; draw();
+      if (p < 1) requestAnimationFrame(frame);
+      else {
+        spinning = false; eligible = false; const code = makeCode();
+        document.getElementById('prize').textContent = seg.label;
+        document.getElementById('description').textContent = seg.desc;
+        document.getElementById('code').textContent = code;
+        document.getElementById('claim').style.display = 'block';
+        document.getElementById('hint').textContent = '¡Felicidades! Envía la captura y tu código para validar el premio.';
+        document.getElementById('spin').textContent = 'GIRO REALIZADO';
+        document.getElementById('spin').disabled = true;
+        document.getElementById('phone').disabled = true;
+        document.getElementById('verify').disabled = true;
+      }
+    }
+    requestAnimationFrame(frame);
+  } catch (err) {
+    spinning = false; eligible = false; setStatus(err.message, 'bad');
+    document.getElementById('hint').textContent = 'No se realizó el giro. Vuelve a verificar tu número.';
+    document.getElementById('verify').disabled = false;
+  }
+}
+document.getElementById('spin').addEventListener('click', spin);
+document.getElementById('capture').addEventListener('click', () => window.print());
+document.getElementById('copy').addEventListener('click', async () => {
+  const c = document.getElementById('code').textContent;
+  try { await navigator.clipboard.writeText(c); document.getElementById('copy').textContent = '¡Código copiado!'; }
+  catch (e) { document.getElementById('copy').textContent = 'Selecciona y copia el código'; }
+});
+document.getElementById('sendReferral').addEventListener('click', () => {
+  const a = document.getElementById('referrer').value.trim(), b = document.getElementById('newcustomer').value.trim();
+  if (!a || !b) { document.getElementById('referralResult').textContent = "Completa ambos datos para continuar."; return; }
+  const msg = `Hola, quiero registrar una recomendación para la promoción de Cuentas Premium HN.%0AQuien recomienda: ${encodeURIComponent(a)}%0ANuevo cliente: ${encodeURIComponent(b)}%0AEntiendo que los L10 de saldo se acreditan después de confirmar la primera compra pagada.`;
+  const url = `https://wa.me/?text=${msg}`;
+  window.open(url, '_blank');
 });
 </script>
 </body>
