@@ -117,36 +117,31 @@ footer{text-align:center;color:#aeb5d2;font-size:.8rem;margin-top:24px}
 <script>
 const API_URL = "https://script.google.com/macros/s/AKfycby96IqhSXgIuYVko5GMQU8qWHMa2rfHEbY0HMaeUgtZt3rRMGirPy-mxGjd0W--6Y06/exec";
 
-// Ruleta tipo pie de 8 secciones iguales (45° cada una) con premios en letras
 const PRIZE_POOL = {
   p5: {
     label: "CINCO POR CIENTO",
-    line1: "CINCO",
-    line2: "POR CIENTO",
+    lines: ["CINCO", "POR CIENTO"],
     color: "#d94b59",
     altColor: "#263d70",
     desc: "5% de descuento en una renovación o compra participante."
   },
   p10: {
     label: "DIEZ POR CIENTO",
-    line1: "DIEZ",
-    line2: "POR CIENTO",
+    lines: ["DIEZ", "POR CIENTO"],
     color: "#b47a27",
     altColor: "#236b5a",
     desc: "10% de descuento en una renovación o compra participante."
   },
   l10: {
     label: "DIEZ LEMPIRAS",
-    line1: "DIEZ",
-    line2: "LEMPIRAS",
+    lines: ["DIEZ", "LEMPIRAS"],
     color: "#397c91",
     altColor: "#2c6678",
     desc: "L10 de saldo promocional para tu próxima compra."
   },
   gratis: {
     label: "PLATAFORMA GRATIS",
-    line1: "PLATAFORMA",
-    line2: "GRATIS",
+    lines: ["PLATAFORMA", "GRATIS"],
     color: "#70458e",
     altColor: "#8052a3",
     desc: "Una plataforma participante gratis. Confirma con el equipo cuál servicio aplica y disponibilidad."
@@ -163,8 +158,7 @@ const segments = pattern.map((key, idx) => {
   const base = PRIZE_POOL[key];
   return {
     label: base.label,
-    line1: base.line1,
-    line2: base.line2,
+    lines: base.lines,
     weight: 1,
     color: idx % 2 === 0 ? base.color : base.altColor,
     desc: base.desc
@@ -185,7 +179,7 @@ function draw() {
     const span = TAU * seg.weight / total;
     const mid = a + span / 2;
 
-    // Dibujar porción tipo pie
+    // 1. Dibujar sección tipo pie
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.arc(cx, cy, r, a, a + span);
@@ -198,33 +192,39 @@ function draw() {
     ctx.lineWidth = 4;
     ctx.stroke();
 
-    // Texto centrado dentro de cada porción sin encimarse ni salirse
-    ctx.save();
-    ctx.translate(cx, cy);
-    const flipped = Math.cos(mid) < 0;
-    ctx.rotate(flipped ? mid + Math.PI : mid);
+    // 2. Calcular centro exacto de la porción en coordenadas cartesianas
+    const textRadius = 205;
+    const tx = cx + Math.cos(mid) * textRadius;
+    const ty = cy + Math.sin(mid) * textRadius;
 
+    // Orientar tangente/radialmente para que siempre se lea recto y sin invertirse
+    let rot = mid + Math.PI / 2;
+    if (Math.sin(mid) > 0.35) {
+      rot = mid - Math.PI / 2;
+    }
+
+    ctx.save();
+    ctx.translate(tx, ty);
+    ctx.rotate(rot);
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.shadowColor = "#000b";
+    ctx.shadowColor = "#000c";
     ctx.shadowBlur = 4;
 
-    const dist = flipped ? -198 : 198;
-
     ctx.fillStyle = "#ffffff";
-    ctx.font = seg.line1.length >= 10 ? "900 13px system-ui" : "900 16px system-ui";
-    ctx.fillText(seg.line1, dist, -9);
+    ctx.font = "900 13px system-ui";
+    ctx.fillText(seg.lines[0], 0, -8);
 
     ctx.fillStyle = "#fff2d2";
-    ctx.font = seg.line2.length >= 10 ? "800 11px system-ui" : "800 13px system-ui";
-    ctx.fillText(seg.line2, dist, 10);
+    ctx.font = "800 11px system-ui";
+    ctx.fillText(seg.lines[1], 0, 9);
 
     ctx.restore();
 
     a += span;
   });
 
-  // Centro dorado
+  // 3. Centro dorado
   ctx.beginPath();
   ctx.arc(cx, cy, 65, 0, TAU);
 
