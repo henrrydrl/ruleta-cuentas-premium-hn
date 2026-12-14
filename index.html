@@ -148,18 +148,25 @@ const PRIZE_POOL = {
   }
 };
 
-// 8 porciones iguales tipo pie: 5 de 5%, 1 de 10%, 1 de L10 y 1 de GRATIS
+// Probabilidades: 5% = 71.4%, 10% = 14.3%, L10 = 14.2%,
+// plataforma gratis = 0.1%. Total de pesos = 1000.
 const pattern = [
-  "p5", "p10", "p5", "l10",
-  "p5", "gratis", "p5", "p5"
+  { key: "p5", weight: 143 },
+  { key: "p10", weight: 143 },
+  { key: "p5", weight: 143 },
+  { key: "l10", weight: 142 },
+  { key: "p5", weight: 143 },
+  { key: "gratis", weight: 1 },
+  { key: "p5", weight: 142 },
+  { key: "p5", weight: 143 }
 ];
 
-const segments = pattern.map((key, idx) => {
+const segments = pattern.map(({ key, weight }, idx) => {
   const base = PRIZE_POOL[key];
   return {
     label: base.label,
     lines: base.lines,
-    weight: 1,
+    weight,
     color: idx % 2 === 0 ? base.color : base.altColor,
     desc: base.desc
   };
@@ -173,73 +180,60 @@ const total = segments.reduce((s, x) => s + x.weight, 0);
 
 function draw() {
   ctx.clearRect(0, 0, 700, 700);
-
   let a = angle;
 
   segments.forEach(seg => {
     const span = TAU * seg.weight / total;
     const mid = a + span / 2;
 
-    // 1. Dibujar sección tipo pie
     ctx.beginPath();
     ctx.moveTo(cx, cy);
     ctx.arc(cx, cy, r, a, a + span);
     ctx.closePath();
-
     ctx.fillStyle = seg.color;
     ctx.fill();
-
     ctx.strokeStyle = "#fff2d2";
     ctx.lineWidth = 4;
     ctx.stroke();
 
-    // 2. Calcular centro exacto de la porción en coordenadas cartesianas
-    const textRadius = 205;
-    const tx = cx + Math.cos(mid) * textRadius;
-    const ty = cy + Math.sin(mid) * textRadius;
+    // El sector de plataforma gratis mide solo 0.1%; no se alcanza a leer.
+    // Se omite su texto para evitar que se superponga con otros sectores.
+    if (seg.weight >= 100) {
+      const textRadius = 205;
+      const tx = cx + Math.cos(mid) * textRadius;
+      const ty = cy + Math.sin(mid) * textRadius;
+      let rot = mid + Math.PI / 2;
+      if (Math.sin(mid) > 0.35) rot = mid - Math.PI / 2;
 
-    let rot = mid + Math.PI / 2;
-    if (Math.sin(mid) > 0.35) {
-      rot = mid - Math.PI / 2;
+      ctx.save();
+      ctx.translate(tx, ty);
+      ctx.rotate(rot);
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = "#000c";
+      ctx.shadowBlur = 4;
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 13px system-ui";
+      ctx.fillText(seg.lines[0], 0, -8);
+      ctx.fillStyle = "#fff2d2";
+      ctx.font = "800 11px system-ui";
+      ctx.fillText(seg.lines[1], 0, 9);
+      ctx.restore();
     }
-
-    ctx.save();
-    ctx.translate(tx, ty);
-    ctx.rotate(rot);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.shadowColor = "#000c";
-    ctx.shadowBlur = 4;
-
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "900 13px system-ui";
-    ctx.fillText(seg.lines[0], 0, -8);
-
-    ctx.fillStyle = "#fff2d2";
-    ctx.font = "800 11px system-ui";
-    ctx.fillText(seg.lines[1], 0, 9);
-
-    ctx.restore();
-
     a += span;
   });
 
-  // 3. Centro dorado
   ctx.beginPath();
   ctx.arc(cx, cy, 65, 0, TAU);
-
   ctx.fillStyle = "#fff0cf";
   ctx.fill();
-
   ctx.lineWidth = 7;
   ctx.strokeStyle = "#b47a27";
   ctx.stroke();
-
   ctx.fillStyle = "#4b3210";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.font = "900 27px system-ui";
-
   ctx.fillText("CPHN", cx, cy);
 }
 
@@ -250,65 +244,142 @@ function setStatus(message, type = '') {
   el.textContent = message;
   el.className = 'status ' + type;
 }
+
 function normalizePhone(v) {
   let n = String(v || '').replace(/\D/g, '');
   if (n.startsWith('504') && n.length === 11) n = n.slice(3);
   return n;
 }
+
 function jsonp(params) {
   return new Promise((resolve, reject) => {
-    if (!API_URL.startsWith('https://script.google.com/macros/s/')) return reject(new Error('El Apps Script todavía no está configurado.'));
-    const callback = 'cphn_cb_' + Date.now() + '_' + Math.floor(Math.random() * 1000000), script = document.createElement('script');
-    const timer = setTimeout(() => { cleanup(); reject(new Error('Tiempo de espera agotado. Intenta nuevamente.')); }, 15000);
-    function cleanup() { clearTimeout(timer); delete window[callback]; script.remove(); }
-    window[callback] = data => { cleanup(); resolve(data); };
-    script.onerror = () => { cleanup(); reject(new Error('No se pudo conectar con el servidor.')); };
+    if (!API_URL.startsWith('https://script.google.com/macros/s/')) {
+      return reject(new Error('El Apps Script todavía no está configurado.'));
+    }
+    const callback = 'cphn_cb_' + Date.now() + '_' + Math.floor(Math.random() * 1000000);
+    const script = document.createElement('script');
+    const timer = setTimeout(() => {
+      cleanup();
+      reject(new Error('Tiempo de espera agotado. Intenta nuevamente.'));
+    }, 15000);
+
+    function cleanup() {
+      clearTimeout(timer);
+      delete window[callback];
+      script.remove();
+    }
+
+    window[callback] = data => {
+      cleanup();
+      resolve(data);
+    };
+    script.onerror = () => {
+      cleanup();
+      reject(new Error('No se pudo conectar con el servidor.'));
+    };
     script.src = API_URL + '?' + new URLSearchParams({ ...params, callback }).toString();
     document.body.appendChild(script);
   });
 }
+
 document.getElementById('verify').addEventListener('click', async () => {
   const phone = normalizePhone(document.getElementById('phone').value);
-  eligible = false; verifiedPhone = ''; document.getElementById('spin').disabled = true;
-  if (!/^\d{8}$/.test(phone)) { setStatus('Escribe un número hondureño válido de 8 dígitos.', 'bad'); return; }
-  const btn = document.getElementById('verify'); btn.disabled = true; setStatus('Verificando tu número...');
+  eligible = false;
+  verifiedPhone = '';
+  document.getElementById('spin').disabled = true;
+
+  if (!/^\d{8}$/.test(phone)) {
+    setStatus('Escribe un número hondureño válido de 8 dígitos.', 'bad');
+    return;
+  }
+
+  const btn = document.getElementById('verify');
+  btn.disabled = true;
+  setStatus('Verificando tu número...');
+
   try {
     const data = await jsonp({ action: 'check', phone });
     if (!data.ok) throw new Error(data.message || 'No se pudo verificar.');
-    if (!data.eligible) { setStatus(data.message, 'bad'); return; }
-    if (data.used) { setStatus(data.message, 'bad'); document.getElementById('hint').textContent = 'Este número ya participó en la promoción.'; return; }
-    verifiedPhone = phone; eligible = true; document.getElementById('spin').disabled = false;
+    if (!data.eligible) {
+      setStatus(data.message, 'bad');
+      return;
+    }
+    if (data.used) {
+      setStatus(data.message, 'bad');
+      document.getElementById('hint').textContent = 'Este número ya participó en la promoción.';
+      return;
+    }
+
+    verifiedPhone = phone;
+    eligible = true;
+    document.getElementById('spin').disabled = false;
     setStatus('¡Cliente verificado! Ya puedes participar.', 'good');
     document.getElementById('hint').textContent = 'Tu número está habilitado para un giro.';
-  } catch (err) { setStatus(err.message, 'bad'); } finally { btn.disabled = false; }
+  } catch (err) {
+    setStatus(err.message, 'bad');
+  } finally {
+    btn.disabled = false;
+  }
 });
+
 function choose() {
   let n = Math.random() * total;
-  for (let i = 0; i < segments.length; i++) { n -= segments[i].weight; if (n < 0) return i; }
+  for (let i = 0; i < segments.length; i++) {
+    n -= segments[i].weight;
+    if (n < 0) return i;
+  }
   return 0;
 }
-function makeCode() { return 'CPHN-' + Math.random().toString(36).slice(2, 8).toUpperCase(); }
+
+function makeCode() {
+  return 'CPHN-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+}
+
 async function spin() {
   if (spinning || !eligible || !verifiedPhone) return;
-  spinning = true; document.getElementById('spin').disabled = true; document.getElementById('verify').disabled = true;
+
+  spinning = true;
+  document.getElementById('spin').disabled = true;
+  document.getElementById('verify').disabled = true;
   setStatus('Confirmando tu participación...');
+
   try {
     const claim = await jsonp({ action: 'claim', phone: verifiedPhone });
     if (!claim.ok || !claim.claimed) {
-      eligible = false; setStatus(claim.message || 'No se pudo autorizar el giro.', 'bad');
-      document.getElementById('hint').textContent = 'No es posible realizar otro giro con este número.'; return;
+      eligible = false;
+      setStatus(claim.message || 'No se pudo autorizar el giro.', 'bad');
+      document.getElementById('hint').textContent = 'No es posible realizar otro giro con este número.';
+      return;
     }
+
     setStatus('¡Participación confirmada! Mucha suerte.', 'good');
-    const idx = choose(), seg = segments[idx], span = TAU * seg.weight / total;
-    let before = 0; for (let i = 0; i < idx; i++) before += TAU * segments[i].weight / total;
-    const desired = -Math.PI / 2 - (before + span / 2), start = angle, extra = TAU * (6 + Math.floor(Math.random() * 3)),
-      end = start + extra + ((desired - start) % TAU + TAU) % TAU, duration = 4700, t0 = performance.now();
+
+    const idx = choose();
+    const seg = segments[idx];
+    const span = TAU * seg.weight / total;
+    let before = 0;
+    for (let i = 0; i < idx; i++) before += TAU * segments[i].weight / total;
+
+    const desired = -Math.PI / 2 - (before + span / 2);
+    const start = angle;
+    const extra = TAU * (6 + Math.floor(Math.random() * 3));
+    const end = start + extra + ((desired - start) % TAU + TAU) % TAU;
+    const duration = 4700;
+    const t0 = performance.now();
+
     function frame(now) {
-      const p = Math.min(1, (now - t0) / duration), ease = 1 - Math.pow(1 - p, 4);
-      angle = start + (end - start) * ease; draw();
-      if (p < 1) requestAnimationFrame(frame);
-      else {
-        spinning = false; eligible = false; const code = makeCode();
+      const p = Math.min(1, (now - t0) / duration);
+      const ease = 1 - Math.pow(1 - p, 4);
+      angle = start + (end - start) * ease;
+      draw();
+
+      if (p < 1) {
+        requestAnimationFrame(frame);
+      } else {
+        spinning = false;
+        eligible = false;
+        const code = makeCode();
+
         document.getElementById('prize').textContent = seg.label;
         document.getElementById('description').textContent = seg.desc;
         document.getElementById('code').textContent = code;
@@ -320,23 +391,37 @@ async function spin() {
         document.getElementById('verify').disabled = true;
       }
     }
+
     requestAnimationFrame(frame);
   } catch (err) {
-    spinning = false; eligible = false; setStatus(err.message, 'bad');
+    spinning = false;
+    eligible = false;
+    setStatus(err.message, 'bad');
     document.getElementById('hint').textContent = 'No se realizó el giro. Vuelve a verificar tu número.';
     document.getElementById('verify').disabled = false;
   }
 }
+
 document.getElementById('spin').addEventListener('click', spin);
 document.getElementById('capture').addEventListener('click', () => window.print());
+
 document.getElementById('copy').addEventListener('click', async () => {
   const c = document.getElementById('code').textContent;
-  try { await navigator.clipboard.writeText(c); document.getElementById('copy').textContent = '¡Código copiado!'; }
-  catch (e) { document.getElementById('copy').textContent = 'Selecciona y copia el código'; }
+  try {
+    await navigator.clipboard.writeText(c);
+    document.getElementById('copy').textContent = '¡Código copiado!';
+  } catch (e) {
+    document.getElementById('copy').textContent = 'Selecciona y copia el código';
+  }
 });
+
 document.getElementById('sendReferral').addEventListener('click', () => {
-  const a = document.getElementById('referrer').value.trim(), b = document.getElementById('newcustomer').value.trim();
-  if (!a || !b) { document.getElementById('referralResult').textContent = "Completa ambos datos para continuar."; return; }
+  const a = document.getElementById('referrer').value.trim();
+  const b = document.getElementById('newcustomer').value.trim();
+  if (!a || !b) {
+    document.getElementById('referralResult').textContent = 'Completa ambos datos para continuar.';
+    return;
+  }
   const msg = `Hola, quiero registrar una recomendación para la promoción de Cuentas Premium HN.%0AQuien recomienda: ${encodeURIComponent(a)}%0ANuevo cliente: ${encodeURIComponent(b)}%0AEntiendo que los L10 de saldo se acreditan después de confirmar la primera compra pagada.`;
   const url = `https://wa.me/?text=${msg}`;
   window.open(url, '_blank');
